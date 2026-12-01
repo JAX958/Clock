@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Большие часы</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;font-weight:900;overflow:hidden}
+  .wrap{height:100%;display:flex;flex-direction:column;justify-content:space-around;align-items:center;text-align:center;padding:2vh 2vw;box-sizing:border-box}
+  #time{font-size:33vw;line-height:1;color:#fff;letter-spacing:-1vw}
+  #day{font-size:17vw;line-height:1;color:#ffd400;text-transform:uppercase}
+  #date{font-size:14vw;line-height:1.05;color:#fff}
+  .weather{border-top:1.2vw solid #444;padding-top:2vh;width:100%}
+  #temp{font-size:26vw;line-height:1;color:#4dd2ff}
+  #desc{font-size:11vw;line-height:1.1;color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="time">--:--</div>
+  <div id="day"></div>
+  <div id="date"></div>
+  <div class="weather">
+    <div id="temp">--°</div>
+    <div id="desc">погода...</div>
+  </div>
+</div>
+<script>
+// Место: Солнечная поляна (Красная Поляна). Поменяй координаты при необходимости.
+var LAT = 43.68, LON = 40.20;
+
+function tick(){
+  var d = new Date();
+  var hh = String(d.getHours()).padStart(2,'0');
+  var mm = String(d.getMinutes()).padStart(2,'0');
+  document.getElementById('time').textContent = hh + ':' + mm;
+  document.getElementById('day').textContent = d.toLocaleDateString('ru-RU',{weekday:'long'});
+  document.getElementById('date').textContent = d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+}
+tick(); setInterval(tick, 1000);
+
+var CODES = {0:'Ясно',1:'Почти ясно',2:'Облачно',3:'Пасмурно',45:'Туман',48:'Туман',
+ 51:'Морось',53:'Морось',55:'Морось',61:'Дождь',63:'Дождь',65:'Сильный дождь',
+ 71:'Снег',73:'Снег',75:'Сильный снег',80:'Ливень',81:'Ливень',82:'Сильный ливень',95:'Гроза',96:'Гроза',99:'Гроза'};
+
+function weather(){
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,weather_code&timezone=auto')
+    .then(function(r){return r.json()})
+    .then(function(j){
+      var t = Math.round(j.current.temperature_2m);
+      document.getElementById('temp').textContent = (t>0?'+':'') + t + '°';
+      document.getElementById('desc').textContent = CODES[j.current.weather_code] || '';
+    })
+    .catch(function(){ document.getElementById('desc').textContent = 'нет интернета'; });
+}
+weather(); setInterval(weather, 600000);
+
+// Не гасить экран
+try{ if(navigator.wakeLock){ navigator.wakeLock.request('screen'); } }catch(e){}
+document.addEventListener('click', function(){
+  if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){});
+});
+</script>
+</body>
+</html>
